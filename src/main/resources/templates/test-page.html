@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <title>测试页面</title>
+</head>
+<body>
+<h1>测试页面</h1>
+<p>如果能看到这个页面，说明Thymeleaf模板引擎工作正常。</p>
+<p>当前时间：<span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+<a href="/exam/login">前往登录页面</a>
+</body>
+</html>

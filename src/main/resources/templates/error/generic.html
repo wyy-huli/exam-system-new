@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统错误 - “数战比武”考试系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/error.css}">
+</head>
+<body>
+<div class="error-container">
+    <div class="error-content">
+        <div class="error-icon">❌</div>
+        <h1>出错了</h1>
+        <p class="error-message" th:text="${error.message}">系统发生错误，请稍后重试</p>
+        <div class="error-details" th:if="${error}">
+            <p>错误代码: <code th:text="${error.status}">500</code></p>
+            <p th:if="${error.path}">请求路径: <code th:text="${error.path}">/exam/api/test</code></p>
+            <p>发生时间: <span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+        </div>
+        <div class="error-actions">
+            <a th:href="@{/exam/login}" class="btn btn-primary">返回登录页</a>
+            <a th:href="javascript:history.back()" class="btn btn-secondary">返回上一页</a>
+            <a th:href="javascript:location.reload()" class="btn btn-secondary">刷新页面</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

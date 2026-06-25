@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考试结果 - “数战比武”考试系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/exam-result.css}">
+</head>
+<body>
+<div class="result-container">
+    <div class="result-header">
+        <h1>“数战比武”考试系统 - 考试结果</h1>
+        <div class="user-info">
+            <span th:text="${examineeName}">考生姓名</span>
+            <!--            <a th:href="@{/exam/logout}" class="logout-btn">退出系统</a>-->
+        </div>
+    </div>
+
+    <!-- 正常结果显示 -->
+    <div class="result-content" th:if="${examResult != null}">
+        <input type="hidden" id="paperCode" th:value="${session.paperCode}" data-paper-code="${session.paperCode}">
+        <!-- 成绩概览 -->
+        <div class="score-overview">
+            <div class="score-card total-score">
+                <h3>试卷总分</h3>
+                <div class="score" th:text="${#numbers.formatDecimal(examResult.totalScore, 1, 2)}">0.00</div>
+                <div class="score-description">试卷满分</div>
+            </div>
+            <div class="score-card obtained-score">
+                <h3>得分</h3>
+                <div class="score" th:text="${#numbers.formatDecimal(examResult.obtainedScore, 1, 2)}">0.00</div>
+                <div class="score-description">
+                    <!-- 修复：使用更安全的表达式 -->
+                    <span th:if="${examResult.totalScore != null and examResult.totalScore.doubleValue() > 0}">
+                        <span th:text="${#numbers.formatDecimal((examResult.obtainedScore.doubleValue() / examResult.totalScore.doubleValue()) * 100, 1, 2)}">0</span>% 的分数
+                    </span>
+                    <span th:if="${examResult.totalScore == null or examResult.totalScore.doubleValue() == 0}">
+                        分数占比计算中
+                    </span>
+                </div>
+            </div>
+            <div class="score-card correct-rate">
+                <h3>正确率</h3>
+                <div class="score">
+                    <span class="score-rate-display" th:text="${correctRate + '%'}">0%</span>
+                </div>
+                <div class="score-description">答对题目比例</div>
+            </div>
+            <div class="score-card time-used">
+                <h3>用时</h3>
+                <div class="score" th:text="${examResult.timeUsed + '秒'}">0秒</div>
+                <div class="score-description" th:if="${examResult.timeLimit != null}">
+                    限时 <span th:text="${examResult.timeLimit}">0</span>秒
+                </div>
+            </div>
+        </div>
+
+        <!-- 题目统计 -->
+        <div class="question-stats" th:if="${totalCount > 0}">
+            <div class="stat-card correct-stat">
+                <div class="stat-number" th:text="${correctCount}">0</div>
+                <div class="stat-label">答对题目</div>
+            </div>
+            <div class="stat-card incorrect-stat">
+                <div class="stat-number" th:text="${incorrectCount}">0</div>
+                <div class="stat-label">答错题目</div>
+            </div>
+            <div class="stat-card total-stat">
+                <div class="stat-number" th:text="${totalCount}">0</div>
+                <div class="stat-label">总题目数</div>
+            </div>
+        </div>
+
+        <!-- 题目详情 -->
+        <div class="questions-detail">
+            <h3>
+                答题详情
+                <span class="status-badge status-correct" th:text="'正确: ' + ${correctCount}">正确: 0</span>
+                <span class="status-badge status-incorrect" th:text="'错误: ' + ${incorrectCount}">错误: 0</span>
+            </h3>
+
+            <div class="questions-list" th:if="${not examResult.questionResults.empty}">
+                <div th:each="question, iter : ${examResult.questionResults}"
+                     class="question-item"
+                     th:classappend="${question.isCorrect} ? 'correct' : 'incorrect'">
+
+                    <div class="question-header">
+                        <div class="question-basic-info">
+                            <span class="question-order" th:text="${iter.index + 1}">1</span>
+                            <span class="question-type">
+                                <span th:switch="${question.questionType}">
+                                    <span th:case="1">单选题</span>
+                                    <span th:case="2">多选题</span>
+                                    <span th:case="3">填空题</span>
+                                    <span th:case="4">判断题</span>
+                                    <span th:case="5">简答题</span>
+                                </span>
+                            </span>
+                        </div>
+                        <div class="question-score-info">
+                            <span class="question-score"
+                                  th:text="'分值: ' + ${#numbers.formatDecimal(question.score, 1, 2)}">分值: 0.00</span>
+                            <span class="obtained-score"
+                                  th:classappend="${question.obtainedScore != null and question.obtainedScore.doubleValue() == question.score.doubleValue()} ? 'full-score' : 'zero-score'"
+                                  th:text="'得分: ' + ${#numbers.formatDecimal(question.obtainedScore, 1, 2)}">得分: 0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="question-content" th:text="${question.content}">题目内容...</div>
+
+                    <div class="answer-comparison">
+                        <div class="correct-answer">
+                            <strong>正确答案:</strong>
+                            <span th:text="${question.correctAnswer ?: '无标准答案'}">无标准答案</span>
+                        </div>
+                        <div class="candidate-answer">
+                            <strong>您的答案:</strong>
+                            <span th:if="${question.candidateAnswer != null and !question.candidateAnswer.isEmpty()}"
+                                  th:text="${question.candidateAnswer}">答案</span>
+                            <span th:if="${question.candidateAnswer == null or question.candidateAnswer.isEmpty()}"
+                                  class="no-answer">未作答</span>
+                        </div>
+                    </div>
+
+                    <div class="question-status" th:if="${question.isCorrect}">
+                        <span class="status-correct">✓ 回答正确</span>
+                    </div>
+                    <div class="question-status" th:unless="${question.isCorrect}">
+                        <span class="status-incorrect">✗ 回答错误</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="no-questions" th:if="${examResult.questionResults.empty}">
+                <p>暂无题目数据</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 错误处理 -->
+    <div th:if="${error != null}" class="error-container">
+        <div class="error-icon">⚠️</div>
+        <h3>无法显示考试结果</h3>
+        <p th:text="${error}">错误信息</p>
+        <div class="error-actions">
+            <a th:href="@{/exam/paper}" class="btn btn-primary">返回考试列表</a>
+            <a th:href="@{/exam/login}" class="btn btn-secondary">重新登录</a>
+        </div>
+    </div>
+
+    <!-- 加载状态 -->
+    <div th:if="${examResult == null and error == null}" class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>正在加载考试结果，请稍候...</p>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    document.addEventListener('DOMContentLoaded', function() {
+        // 如果显示错误信息，5秒后自动跳转
+        const errorContainer = document.querySelector('.error-container');
+        if (errorContainer) {
+            setTimeout(function() {
+                window.location.href = /*[[@{/exam/paper}]]*/ '/exam/paper';
+            }, 5000);
+        }
+
+        // 检查分数显示是否合理
+        const totalScoreElement = document.querySelector('.total-score .score');
+        const obtainedScoreElement = document.querySelector('.obtained-score .score');
+
+        if (totalScoreElement && obtainedScoreElement) {
+            const totalScore = parseFloat(totalScoreElement.textContent) || 0;
+            const obtainedScore = parseFloat(obtainedScoreElement.textContent) || 0;
+
+            // 如果得分大于总分，显示警告
+            if (obtainedScore > totalScore) {
+                console.warn('得分大于总分，可能存在数据异常');
+                showToast('数据异常：得分大于总分，请联系管理员', 'warning');
+            }
+
+            // 如果总分为0，显示提示
+            if (totalScore === 0) {
+                console.warn('试卷总分为0，请检查题目设置');
+            }
+        }
+
+        // 检查题目数据
+        const questionItems = document.querySelectorAll('.question-item');
+        if (questionItems.length === 0) {
+            console.warn('未找到题目数据');
+        }
+
+        // 添加动画效果
+        addAnimations();
+    });
+
+    // 修复动画效果函数
+    function addAnimations() {
+        try {
+            const scoreCards = document.querySelectorAll('.score-card');
+            if (scoreCards && scoreCards.length > 0) {
+                scoreCards.forEach((card, index) => {
+                    if (card && card.style) {
+                        card.style.animationDelay = `${index * 0.1}s`;
+                        card.classList.add('fade-in-up');
+                    }
+                });
+            }
+
+            const questionItemsAnimated = document.querySelectorAll('.question-item');
+            if (questionItemsAnimated && questionItemsAnimated.length > 0) {
+                questionItemsAnimated.forEach((item, index) => {
+                    if (item && item.style) {
+                        item.style.animationDelay = `${index * 0.05}s`;
+                        item.classList.add('fade-in');
+                    }
+                });
+            }
+        } catch (error) {
+            console.warn('动画效果添加失败:', error);
+        }
+    }
+
+    // 重新评分功能
+    function reGradePaper() {
+        if (confirm('确定要重新评分吗？')) {
+            // 从隐藏字段获取paperCode或从URL参数获取
+            let paperCode = '';
+            const urlParams = new URLSearchParams(window.location.search);
+            paperCode = urlParams.get('paperCode');
+
+            if (!paperCode) {
+                // 尝试从页面元素获取
+                const paperCodeElement = document.querySelector('[data-paper-code]');
+                if (paperCodeElement) {
+                    paperCode = paperCodeElement.getAttribute('data-paper-code');
+                }
+            }
+
+            if (!paperCode) {
+                alert('无法获取试卷信息');
+                return;
+            }
+
+            fetch('/exam/result/regrade?paperCode=' + paperCode, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('重新评分成功：' + (data.data || ''));
+                    // 重新加载页面以显示最新结果
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    alert('重新评分失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('重新评分请求失败:', error);
+                alert('重新评分请求失败，请稍后重试');
+            });
+        }
+    }
+
+    // 显示提示信息
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: ${type === 'warning' ? '#fffbe6' : '#f6ffed'};
+            border: 1px solid ${type === 'warning' ? '#ffe58f' : '#b7eb8f'};
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            max-width: 300px;
+            word-wrap: break-word;
+        `;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.remove();
+            }
+        }, 5000);
+    }
+
+    // 添加CSS动画
+    const style = document.createElement('style');
+    style.textContent = `
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+            opacity: 0;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+    `;
+    document.head.appendChild(style);
+    /*]]>*/
+</script>
+</body>
+</html>

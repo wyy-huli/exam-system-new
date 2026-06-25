@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>“数战比武”考试系统 - 考生登录</title>·
+    <link rel="stylesheet" th:href="@{/css/login.css?v=1.0.0}">
+</head>
+<body>
+<div class="login-container">
+    <div class="login-header">
+        <h1>“数战比武”考试系统</h1>
+        <p>考生登录</p>
+    </div>
+
+    <!-- 错误消息显示 -->
+    <div th:if="${error}" class="alert alert-error">
+        <span th:text="${error}"></span>
+    </div>
+
+    <form th:action="@{/login}" method="post" th:object="${loginDTO}">
+        <div class="form-group">
+            <label for="name">考生姓名</label>
+            <input type="text" id="name" th:field="*{name}"
+                   class="form-control" placeholder="请输入考生姓名" required>
+            <div th:if="${#fields.hasErrors('name')}" class="error-message">
+                <span th:errors="*{name}"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="examineeNumber">考生编号</label>
+            <input type="text" id="examineeNumber" th:field="*{examineeNumber}"
+                   class="form-control" placeholder="请输入考生编号" required>
+            <div th:if="${#fields.hasErrors('examineeNumber')}" class="error-message">
+                <span th:errors="*{examineeNumber}"></span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-login">登录系统</button>
+    </form>
+
+    <div class="login-tips">
+        <h3>考试说明：</h3>
+        <ul>
+            <li>考试时长：60分钟</li>
+            <li>题目类型：单选题、多选题、填空题、判断题</li>
+            <li>总分：100分</li>
+            <li>试卷只能提交一次，提交后不能修改</li>
+            <li>考试过程中请不要刷新页面</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    // 简单的表单验证
+    document.addEventListener('DOMContentLoaded', function() {
+        const loginForm = document.querySelector('form');
+        const loginButton = document.querySelector('.btn-login');
+
+        if (loginForm) {
+            loginForm.addEventListener('submit', function(e) {
+                const name = document.getElementById('name').value.trim();
+                const examineeNumber = document.getElementById('examineeNumber').value.trim();
+
+                if (!name || !examineeNumber) {
+                    e.preventDefault();
+                    alert('请填写完整的登录信息');
+                    return;
+                }
+
+                // 禁用按钮防止重复提交
+                if (loginButton) {
+                    loginButton.disabled = true;
+                    loginButton.textContent = '登录中...';
+                }
+            });
+        }
+    });
+</script>
+</body>
+</html>

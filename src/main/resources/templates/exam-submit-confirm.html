@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>确认交卷 - “数战比武”考试系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/exam.css}">
+</head>
+<body>
+<div class="exam-container">
+    <div class="exam-header">
+        <h1>“数战比武”考试系统</h1>
+        <div class="user-info">
+            <span th:text="${examineeName}">考生姓名</span>
+        </div>
+    </div>
+
+    <div class="submit-confirm-content">
+        <div class="confirm-card">
+            <div class="confirm-icon">⚠️</div>
+            <h2>确认交卷</h2>
+            <p>您确定要提交试卷吗？提交后将无法继续答题。</p>
+
+            <div class="confirm-actions">
+                <button type="button" class="btn btn-secondary" onclick="history.back()">返回继续答题</button>
+                <button type="button" class="btn btn-danger" id="confirmSubmit">确认交卷</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const paperId = /*[[${paperId}]]*/ null;
+    /*]]>*/
+</script>
+
+<script th:src="@{/js/exam-submit.js}"></script>
+</body>
+</html>

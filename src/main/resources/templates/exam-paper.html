@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>考试中 - “数战比武”考试系统</title>
+    <link rel="stylesheet" th:href="@{/css/exam-paper.css?v=1.0.0}">
+</head>
+<body>
+<div class="exam-container">
+    <!-- 考试头部信息 -->
+    <div class="exam-header">
+        <div class="exam-title">
+            <h1>“数战比武”考试系统</h1>
+            <div class="exam-info">
+                <span>考生：<strong id="examineeName" th:text="${examineeName}">考生姓名</strong></span>
+                <span>试卷编号：<strong id="paperCode" th:text="${paper.paperCode}">P202401010000001</strong></span>
+            </div>
+        </div>
+        <div class="exam-timer">
+            <div class="timer-display">
+                <span id="timer">60:00</span>
+            </div>
+            <div class="exam-stats">
+                <span>已答题：<strong id="answeredCount" th:text="${answeredCount}">0</strong>/<span id="totalQuestions"
+                                                                                                    th:text="${totalQuestions}">90</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 考试内容区域 -->
+    <div class="exam-content">
+        <!--         左侧题目导航-->
+        <div class="question-nav">
+            <div class="nav-section">
+                <h3>单选题 <span id="singleCount"
+                                 th:text="'(' + ${paper.questions.?[questionType == 1].size()} + '题)'">(30题)</span>
+                </h3>
+                <div class="nav-buttons" id="singleChoiceNav">
+                    <button class="nav-btn single-nav"
+                            th:classappend="${q.isAnswered == 1} ? 'answered' : ''"
+                            th:data-id="${q.id}"
+                            th:each="q : ${paper.questions.?[questionType == 1]}"
+                            th:text="${q.questionOrder}">1
+                    </button>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <h3>多选题 <span id="multiCount" th:text="'(' + ${paper.questions.?[questionType == 2].size()} + '题)'">(30题)</span>
+                </h3>
+                <div class="nav-buttons" id="multiChoiceNav">
+                    <button class="nav-btn multi-nav"
+                            th:classappend="${q.isAnswered == 1} ? 'answered' : ''"
+                            th:data-id="${q.id}"
+                            th:each="q : ${paper.questions.?[questionType == 2]}"
+                            th:text="${q.questionOrder}">31
+                    </button>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <h3>填空题 <span id="fillCount" th:text="'(' + ${paper.questions.?[questionType == 3].size()} + '题)'">(10题)</span>
+                </h3>
+                <div class="nav-buttons" id="fillBlankNav">
+                    <button class="nav-btn fill-nav"
+                            th:classappend="${q.isAnswered == 1} ? 'answered' : ''"
+                            th:data-id="${q.id}"
+                            th:each="q : ${paper.questions.?[questionType == 3]}"
+                            th:text="${q.questionOrder}">61
+                    </button>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <h3>判断题 <span id="judgeCount" th:text="'(' + ${paper.questions.?[questionType == 4].size()} + '分)'">(20题)</span>
+                </h3>
+                <div class="nav-buttons" id="judgementNav">
+                    <button class="nav-btn judge-nav"
+                            th:classappend="${q.isAnswered == 1} ? 'answered' : ''"
+                            th:data-id="${q.id}"
+                            th:each="q : ${paper.questions.?[questionType == 4]}"
+                            th:text="${q.questionOrder}">71
+                    </button>
+                </div>
+            </div>
+
+            <div class="nav-actions">
+                <button class="btn btn-primary btn-block" onclick="submitPaper()">交卷</button>
+                <button class="btn btn-secondary btn-block" onclick="autoSave()">手动保存</button>
+            </div>
+        </div>
+
+        <!-- 右侧题目内容 -->
+        <div class="question-content">
+            <form id="examForm">
+                <!-- 单选题 -->
+                <div class="question-section" th:if="${not #lists.isEmpty(paper.questions.?[questionType == 1])}">
+                    <h2>一、单项选择题（共<span th:text="${paper.questions.?[questionType == 1].size()}">30</span>分）</h2>
+                    <div class="question-item" th:each="q : ${paper.questions.?[questionType == 1]}"
+                         th:id="'q' + ${q.id}">
+                        <div class="question-header">
+                            <span class="question-number" th:text="${q.questionOrder}">1.</span>
+                            <div class="question-text" th:text="${q.content}">题目内容...</div>
+                        </div>
+                        <div class="question-options">
+                            <div class="option-item" th:each="opt, iter : ${q.options}">
+                                <input th:checked="${q.candidateAnswer != null and q.candidateAnswer == iter.index.toString()}"
+                                       th:id="${'opt_' + q.id + '_' + iter.index}"
+                                       th:name="${'question_' + q.id}"
+                                       th:value="${iter.index}"
+                                       type="radio">
+                                <label th:for="${'opt_' + q.id + '_' + iter.index}" th:text="${opt}">选项内容</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 多选题 -->
+                <div class="question-section" th:if="${not #lists.isEmpty(paper.questions.?[questionType == 2])}">
+                    <h2>二、多项选择题（共<span th:text="${paper.questions.?[questionType == 2].size()}">30</span>分）</h2>
+                    <div class="question-item" th:each="q : ${paper.questions.?[questionType == 2]}"
+                         th:id="'q' + ${q.id}">
+                        <div class="question-header">
+                            <span class="question-number" th:text="${q.questionOrder}">31</span>
+                            <!--                            <span class="question-score" th:text="'（' + ${q.score} + '分）'">（1分）</span>-->
+                            <div class="question-text" th:text="${q.content}">题目内容...</div>
+                        </div>
+                        <div class="question-options">
+                            <div class="option-item" th:each="opt, iter : ${q.options}">
+                                <input th:checked="${q.candidateAnswer != null and #strings.contains(q.candidateAnswer, iter.index.toString())}"
+                                       th:id="${'opt_' + q.id + '_' + iter.index}"
+                                       th:name="${'question_' + q.id}"
+                                       th:value="${iter.index}"
+                                       type="checkbox">
+                                <label th:for="${'opt_' + q.id + '_' + iter.index}" th:text="${opt}">选项内容</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 填空题 -->
+                <div class="question-section" th:if="${not #lists.isEmpty(paper.questions.?[questionType == 3])}">
+                    <h2>三、填空题（共<span>20</span>分）</h2>
+                    <div class="question-item" th:each="q : ${paper.questions.?[questionType == 3]}"
+                         th:id="'q' + ${q.id}">
+                        <div class="question-header">
+                            <span class="question-number" th:text="${q.questionOrder}">61</span>
+                            <!--                            <span class="question-score" th:text="'（' + ${q.score} + '分）'">（2分）</span>-->
+                            <div class="question-text">
+                                <span th:text="${q.content}">题目内容...</span>
+                                <div style="margin-top: 10px;">
+                                    <input class="fill-blank-input"
+                                           placeholder="请在此填写答案，若多个填空，答案之间用中文顿号隔开“、”；"
+                                           style="width: 500px; padding: 8px;"
+                                           th:attr="data-question-id=${q.id}"
+                                           th:value="${q.candidateAnswer != null ? q.candidateAnswer : ''}"
+                                           type="text">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 判断题 -->
+                <div class="question-section" th:if="${not #lists.isEmpty(paper.questions.?[questionType == 4])}">
+                    <h2>四、判断题（共<span th:text="${paper.questions.?[questionType == 4].size()}">20</span>分）</h2>
+                    <div class="question-item" th:each="q : ${paper.questions.?[questionType == 4]}"
+                         th:id="'q' + ${q.id}">
+                        <div class="question-header">
+                            <span class="question-number" th:text="${q.questionOrder}">71</span>
+                            <!--                            <span class="question-score" th:text="'（' + ${q.score} + '分）'">（1分）</span>-->
+                            <div class="question-text" th:text="${q.content}">题目内容...</div>
+                        </div>
+
+                        <div class="question-options">
+                            <div class="option-item">
+                                <input th:checked="${q.candidateAnswer == '正确'}"
+                                       th:id="${'judge_true_' + q.id}"
+                                       th:name="${'question_' + q.id}"
+                                       th:value="正确"
+                                       type="radio">
+                                <label th:for="${'judge_true_' + q.id}">正确</label>
+                            </div>
+                            <div class="option-item">
+                                <input th:checked="${q.candidateAnswer == '错误'}"
+                                       th:id="${'judge_false_' + q.id}"
+                                       th:name="${'question_' + q.id}"
+                                       th:value="错误"
+                                       type="radio">
+                                <label th:for="${'judge_false_' + q.id}">错误</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+</div>
+
+<!-- 交卷确认模态框 -->
+<div class="modal" id="submitModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>确认交卷</h3>
+            <span class="close" onclick="closeSubmitModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <p>您确定要提交试卷吗？提交后将无法继续答题。</p>
+            <div class="submit-stats">
+                <p>已答题：<span id="modalAnsweredCount">0</span>/<span id="modalTotalQuestions">90</span></p>
+                <p>未答题：<span id="modalUnansweredCount">90</span></p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeSubmitModal()">返回继续答题</button>
+            <button class="btn btn-danger" onclick="confirmSubmit()">确认交卷</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 全局配置
+    const examConfig = {
+        paperCode: document.getElementById('paperCode').textContent,
+        totalQuestions: parseInt(document.getElementById('totalQuestions').textContent) || 90,
+        timeLimit: 3600,
+        timeUsed: 0
+    };
+
+    // 在 DOM 加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        // 设置事件监听器
+        setupEventListeners();
+
+        // 开始计时
+        startTimer();
+
+        // 初始化答题状态
+        setTimeout(() => {
+            initializeAnsweredStatus();
+        }, 500);
+
+        // 打印配置信息用于调试
+        console.log('考试配置:', examConfig);
+    });
+
+    // 修改事件监听器，确保每次答题后立即更新状态
+    function setupEventListeners() {
+        // 单选题事件
+        document.querySelectorAll('.single-nav').forEach(btn => {
+            btn.addEventListener('click', function() {
+                scrollToQuestion(this.getAttribute('data-id'));
+            });
+        });
+
+        // 多选题事件
+        document.querySelectorAll('.multi-nav').forEach(btn => {
+            btn.addEventListener('click', function() {
+                scrollToQuestion(this.getAttribute('data-id'));
+            });
+        });
+
+        // 填空题事件
+        document.querySelectorAll('.fill-nav').forEach(btn => {
+            btn.addEventListener('click', function() {
+                scrollToQuestion(this.getAttribute('data-id'));
+            });
+        });
+
+        // 判断题事件
+        document.querySelectorAll('.judge-nav').forEach(btn => {
+            btn.addEventListener('click', function() {
+                scrollToQuestion(this.getAttribute('data-id'));
+            });
+        });
+
+        // 单选题选项事件 - 自动保存，并立即更新状态
+        document.querySelectorAll('input[type="radio"][name^="question_"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const name = this.name;
+                const questionId = name.replace('question_', '');
+                const paperCode = getPaperCode();
+                const answer = this.value;
+
+                // 立即更新答题状态（不等待保存响应）
+                updateAnsweredStatus(questionId);
+                updateAnsweredCount();
+
+                // 然后保存到服务器
+                saveAnswer(questionId, paperCode, answer, 1, false);
+            });
+        });
+
+        // 多选题选项事件 - 自动保存，并立即更新状态
+        document.querySelectorAll('input[type="checkbox"][name^="question_"]').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const name = this.name;
+                const questionId = name.replace('question_', '');
+                const paperCode = getPaperCode();
+
+                // 立即更新答题状态（不等待保存响应）
+                updateAnsweredStatus(questionId);
+                updateAnsweredCount();
+
+                // 然后保存到服务器
+                saveMultiAnswer(questionId, paperCode, false);
+            });
+        });
+
+        // 判断题选项事件 - 自动保存，并立即更新状态
+        document.querySelectorAll('input[type="radio"][name^="question_"][value="正确"], input[type="radio"][name^="question_"][value="错误"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const name = this.name;
+                const questionId = name.replace('question_', '');
+                const paperCode = getPaperCode();
+                const answer = this.value;
+
+                // 立即更新答题状态（不等待保存响应）
+                updateAnsweredStatus(questionId);
+                updateAnsweredCount();
+
+                // 然后保存到服务器
+                saveAnswer(questionId, paperCode, answer, 4, false);
+            });
+        });
+
+        // 填空题输入事件 - 自动保存，并立即更新状态
+        document.querySelectorAll('.fill-blank-input').forEach(input => {
+            input.addEventListener('input', function() {
+                const questionId = this.getAttribute('data-question-id');
+
+                // 立即更新答题状态（不等待保存响应）
+                updateAnsweredStatus(questionId);
+                updateAnsweredCount();
+
+                // 然后保存到服务器
+                saveFillAnswer(this, false);
+            });
+        });
+    }
+
+    // 获取试卷代码
+    function getPaperCode() {
+        // 从全局配置获取
+        if (examConfig && examConfig.paperCode) {
+            return examConfig.paperCode;
+        }
+        console.error('无法获取试卷代码');
+        return null;
+    }
+
+    // 计时器功能
+    function startTimer() {
+        let timeLeft = 60 * 60; // 60分钟
+        const timerElement = document.getElementById('timer');
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            if (timeLeft <= 0) {
+                submitPaper();
+                return;
+            }
+
+            timeLeft--;
+            setTimeout(updateTimer, 1000);
+        }
+
+        updateTimer();
+    }
+
+    // 填空题答案保存
+    function saveFillAnswer(inputElement, isManualSave = false) {
+        const questionId = inputElement.getAttribute('data-question-id');
+        const paperCode = getPaperCode();
+        const answer = inputElement.value;
+
+        if (!paperCode) {
+            console.error('试卷代码为空，无法保存填空题答案');
+            if (isManualSave) {
+                alert('系统错误：无法获取试卷信息，请刷新页面重试');
+            }
+            return;
+        }
+
+        saveAnswerToServer(questionId, paperCode, answer, 3, isManualSave);
+    }
+
+    // 单选题和判断题答案保存
+    function saveAnswer(questionId, paperCode, answer, questionType, isManualSave = false) {
+        if (!paperCode) {
+            console.error('试卷代码为空，无法保存答案');
+            if (isManualSave) {
+                alert('系统错误：无法获取试卷信息，请刷新页面重试');
+            }
+            return;
+        }
+        saveAnswerToServer(questionId, paperCode, answer, questionType, isManualSave);
+    }
+
+    // 多选题答案保存
+    function saveMultiAnswer(questionId, paperCode, isManualSave = false) {
+        if (!paperCode) {
+            console.error('试卷代码为空，无法保存多选题答案');
+            if (isManualSave) {
+                alert('系统错误：无法获取试卷信息，请刷新页面重试');
+            }
+            return;
+        }
+        const checkboxes = document.querySelectorAll('input[name="question_' + questionId + '"]:checked');
+        const answers = Array.from(checkboxes).map(cb => cb.value).join(',');
+        saveAnswerToServer(questionId, paperCode, answers, 2, isManualSave);
+    }
+
+    // 统一答案保存函数
+    function saveAnswerToServer(questionId, paperCode, answer, questionType, isManualSave = false) {
+        return new Promise((resolve, reject) => {
+            if (!paperCode) {
+                console.error('试卷代码为空，无法保存答案');
+                resolve(false);
+                return;
+            }
+
+            const requestBody = {
+                questionId: questionId,
+                paperCode: paperCode,
+                answer: answer,
+                questionType: questionType
+            };
+
+            console.log('发送保存请求:', requestBody);
+
+            fetch('/api/exam/answer/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestBody)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('网络响应不正常');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('保存答案响应:', data);
+                if (data.success) {
+                    console.log('答案保存成功');
+                    // 立即更新答题状态和数量
+                    updateAnsweredStatus(questionId);
+                    updateAnsweredCount();
+                    resolve(true);
+                } else {
+                    console.error('答案保存失败:', data.message);
+                    resolve(false);
+                }
+            })
+            .catch(error => {
+                console.error('保存答案时出错:', error);
+                resolve(false);
+            });
+        });
+    }
+
+
+    // 手动保存函数
+    function autoSave() {
+        // 收集真正有答案变化的题目
+        const questionsToSave = new Set();
+
+        // 检查单选题和判断题 - 只保存有选中的
+        document.querySelectorAll('input[type="radio"]:checked').forEach(radio => {
+            const name = radio.name;
+            const questionId = name.replace('question_', '');
+            questionsToSave.add(questionId);
+        });
+
+        // 检查多选题 - 只保存有选中的
+        document.querySelectorAll('input[type="checkbox"][name^="question_"]').forEach(checkbox => {
+            const name = checkbox.name;
+            const questionId = name.replace('question_', '');
+
+            // 检查这道题是否有选中的选项
+            const checkedBoxes = document.querySelectorAll(`input[name="${name}"]:checked`);
+            if (checkedBoxes.length > 0) {
+                questionsToSave.add(questionId);
+            }
+        });
+
+        // 检查填空题 - 只保存有内容的
+        document.querySelectorAll('.fill-blank-input').forEach(input => {
+            const questionId = input.getAttribute('data-question-id');
+            const answer = input.value.trim();
+
+            if (answer !== '') {
+                questionsToSave.add(questionId);
+            }
+        });
+
+        // 如果没有检测到需要保存的题目
+        if (questionsToSave.size === 0) {
+            alert('没有检测到需要保存的答案变更');
+            return;
+        }
+
+        // 保存所有需要保存的题目
+        let savePromises = [];
+        let successCount = 0;
+
+        questionsToSave.forEach(questionId => {
+            const paperCode = getPaperCode();
+            if (!paperCode) return;
+
+            // 获取题目答案
+            let answer = '';
+            let questionType = 1; // 默认单选
+
+            // 检查题目类型和答案
+            const radioInput = document.querySelector(`input[name="question_${questionId}"]:checked`);
+            const checkboxInputs = document.querySelectorAll(`input[name="question_${questionId}"]:checked`);
+            const fillInput = document.querySelector(`input[data-question-id="${questionId}"]`);
+
+            if (radioInput) {
+                // 单选题或判断题
+                answer = radioInput.value;
+                // 判断是单选还是判断
+                const questionItem = document.getElementById('q' + questionId);
+                if (questionItem && questionItem.querySelector('input[value="正确"], input[value="错误"]')) {
+                    questionType = 4; // 判断题
+                } else {
+                    questionType = 1; // 单选题
+                }
+            } else if (checkboxInputs.length > 0) {
+                // 多选题
+                answer = Array.from(checkboxInputs).map(cb => cb.value).join(',');
+                questionType = 2;
+            } else if (fillInput && fillInput.value.trim() !== '') {
+                // 填空题
+                answer = fillInput.value.trim();
+                questionType = 3;
+            }
+
+            if (answer) {
+                const savePromise = saveAnswerToServer(questionId, paperCode, answer, questionType, false)
+                    .then(success => {
+                        if (success) {
+                            successCount++;
+                            // 更新答题状态
+                            updateAnsweredStatus(questionId);
+                        }
+                        return success;
+                    });
+                savePromises.push(savePromise);
+            }
+        });
+
+        // 等待所有保存请求完成
+        Promise.all(savePromises).then(results => {
+            // 更新答题数量统计
+            updateAnsweredCount();
+
+            // 显示保存结果
+            if (successCount > 0) {
+                alert(`答案已保存，成功保存 ${successCount} 题`);
+            } else {
+                alert('保存失败，请重试');
+            }
+        }).catch(error => {
+            console.error('保存过程中发生错误:', error);
+            alert('保存过程中发生错误，请重试');
+        });
+    }
+
+    // 显示单次保存成功提示
+    function showSingleSaveSuccess(successCount) {
+        const totalQuestions = document.getElementById('totalQuestions').textContent;
+
+        // 更新最后保存时间
+        const lastSaveTimeElement = document.getElementById('lastSaveTime');
+        if (lastSaveTimeElement) {
+            const now = new Date();
+            lastSaveTimeElement.textContent = now.toLocaleTimeString();
+        }
+
+        // 显示简单的提示（只显示一次）
+        alert(`答案已保存，成功保存 ${successCount} 题`);
+    }
+
+    // 更新答题状态
+    function updateAnsweredStatus(questionId) {
+        try {
+            console.log('更新答题状态，questionId:', questionId);
+
+            const navBtn = document.querySelector(`.nav-btn[data-id="${questionId}"]`);
+            if (navBtn) {
+                // 检查题目是否真的有答案
+                const hasRealAnswer = checkIfQuestionHasRealAnswer(questionId);
+                if (hasRealAnswer) {
+                    navBtn.classList.add('answered');
+                    console.log('成功添加answered类，questionId:', questionId);
+                } else {
+                    navBtn.classList.remove('answered');
+                    console.log('移除answered类，questionId:', questionId);
+                }
+            } else {
+                console.warn('未找到对应的导航按钮，questionId:', questionId);
+            }
+        } catch (error) {
+            console.error('更新答题状态时出错:', error);
+        }
+    }
+
+// 初始化答题状态
+    function initializeAnsweredStatus() {
+        try {
+            console.log('初始化答题状态...');
+            const allNavBtns = document.querySelectorAll('.nav-btn');
+            let answeredCount = 0;
+
+            allNavBtns.forEach(btn => {
+                const questionId = btn.getAttribute('data-id');
+                if (checkIfQuestionHasRealAnswer(questionId)) {
+                    btn.classList.add('answered');
+                    answeredCount++;
+                    console.log('初始化时发现已答题:', questionId);
+                } else {
+                    btn.classList.remove('answered');
+                }
+            });
+
+            const answeredCountElement = document.getElementById('answeredCount');
+            if (answeredCountElement) {
+                answeredCountElement.textContent = answeredCount;
+            }
+
+            console.log('初始化完成，已答题数量:', answeredCount);
+        } catch (error) {
+            console.error('初始化答题状态时出错:', error);
+        }
+    }
+    // 检查题目是否有真实答案（严格检查）
+    function checkIfQuestionHasRealAnswer(questionId) {
+        try {
+            // 检查单选题和判断题
+            const radioInput = document.querySelector(`input[name="question_${questionId}"]:checked`);
+            if (radioInput) {
+                console.log(`题目 ${questionId} 有单选/判断答案:`, radioInput.value);
+                return true;
+            }
+
+            // 检查多选题 - 必须至少有一个选项被选中
+            const checkboxInputs = document.querySelectorAll(`input[name="question_${questionId}"]:checked`);
+            if (checkboxInputs.length > 0) {
+                console.log(`题目 ${questionId} 有多选答案，选中数量:`, checkboxInputs.length);
+                return true;
+            }
+
+            // 检查填空题 - 必须有非空内容
+            const fillInput = document.querySelector(`input[data-question-id="${questionId}"]`);
+            if (fillInput && fillInput.value.trim() !== '') {
+                console.log(`题目 ${questionId} 有填空答案:`, fillInput.value);
+                return true;
+            }
+
+            console.log(`题目 ${questionId} 没有答案`);
+            return false;
+        } catch (error) {
+            console.error('检查题目真实答案时出错:', error);
+            return false;
+        }
+    }
+
+    // 更新已答题数量 - 实时统计
+    function updateAnsweredCount() {
+        try {
+            let realAnsweredCount = 0;
+            const allNavBtns = document.querySelectorAll('.nav-btn');
+
+            allNavBtns.forEach(btn => {
+                const questionId = btn.getAttribute('data-id');
+                if (checkIfQuestionHasRealAnswer(questionId)) {
+                    realAnsweredCount++;
+                }
+            });
+
+            const answeredCountElement = document.getElementById('answeredCount');
+            if (answeredCountElement) {
+                answeredCountElement.textContent = realAnsweredCount;
+                console.log('更新已答题数量:', realAnsweredCount);
+            } else {
+                console.error('找不到已答题数量元素');
+            }
+        } catch (error) {
+            console.error('更新已答题数量时出错:', error);
+        }
+    }
+
+
+    // 滚动到题目
+    function scrollToQuestion(questionId) {
+        const element = document.getElementById('q' + questionId);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    // 提交试卷相关函数
+     function submitPaper() {
+            // 使用表单提交
+            confirmSubmit();
+    }
+
+    function confirmSubmit() {
+        const paperCode = getPaperCode();
+        if (!paperCode) {
+            alert('无法提交试卷：试卷信息不完整');
+            return;
+        }
+
+        // 显示提交中状态
+        const submitBtn = document.querySelector('#submitModal .btn-danger');
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = '提交中...';
+        submitBtn.disabled = true;
+
+        console.log('开始提交试卷:', paperCode);
+
+        fetch('/exam/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                paperCode: paperCode,
+                timeUsed: getTimeUsed()
+            })
+        })
+        .then(response => {
+            console.log('提交响应状态:', response.status, response.statusText);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('提交响应数据:', data);
+
+            if (data.success) {
+                console.log('试卷提交成功，立即跳转到结果页面');
+
+                // 关键修复：使用绝对路径跳转
+                const resultUrl = data.data || '/exam/result';
+                console.log('跳转到:', resultUrl);
+
+                // 立即跳转，不等待
+                window.location.href = resultUrl;
+
+            } else {
+                alert('提交失败：' + data.message);
+                // 恢复按钮状态
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('提交试卷时出错:', error);
+            alert('提交失败，请重试：' + error.message);
+            // 恢复按钮状态
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+        });
+    }
+
+
+
+    // 检查提交状态并跳转
+    function checkAndRedirect() {
+        const paperCode = getPaperCode();
+        if (!paperCode) return;
+
+        console.log('检查提交状态...');
+
+        fetch('/exam/check-submit-status?paperCode=' + paperCode)
+            .then(response => response.json())
+            .then(data => {
+                if (data.submitted) {
+                    console.log('试卷已提交，自动跳转到结果页面');
+                    window.location.href = '/exam/result';
+                }
+            })
+            .catch(error => {
+                console.error('检查提交状态失败:', error);
+            });
+    }
+    // 获取考试用时（分钟）
+    function getTimeUsed() {
+        const timerText = document.getElementById('timer').textContent;
+        const [minutes, seconds] = timerText.split(':').map(Number);
+        const totalSeconds = (60 - minutes) * 60 - seconds; // 计算已用时间
+        return Math.max(0, totalSeconds);
+    }
+    // 自动重试机制
+    let redirectRetryCount = 0;
+    const MAX_REDIRECT_RETRY = 3;
+
+    function autoRedirectToResult() {
+        if (redirectRetryCount >= MAX_REDIRECT_RETRY) {
+            console.error('重定向重试次数已达上限');
+            return;
+        }
+
+        redirectRetryCount++;
+        console.log(`第${redirectRetryCount}次尝试重定向到结果页面`);
+
+        const paperCode = getPaperCode();
+        if (!paperCode) {
+            console.error('无法获取试卷代码，无法重定向');
+            return;
+        }
+
+        // 使用强制跳转参数
+        window.location.href = `/exam/result?force=true&paperCode=${paperCode}&retry=${redirectRetryCount}`;
+    }
+
+    // 在提交成功后设置自动重试
+    function setupAutoRetry() {
+        // 5秒后自动重试
+        setTimeout(() => {
+            if (window.location.pathname !== '/exam/result') {
+                console.log('检测到未跳转到结果页面，开始自动重试');
+                autoRedirectToResult();
+            }
+        }, 5000);
+    }
+</script>
+</body>
+</html>

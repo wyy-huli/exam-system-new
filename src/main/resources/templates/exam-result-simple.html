@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考试结果 - “数战比武”考试系统</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
+        .header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
+        .score-overview { display: flex; justify-content: center; margin: 30px 0; flex-wrap: wrap; }
+        .score-card { margin: 10px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; text-align: center; min-width: 120px; }
+        .score { font-size: 24px; font-weight: bold; margin-top: 10px; }
+        .questions-list { max-width: 800px; margin: 0 auto; }
+        .question-item { margin: 20px 0; padding: 15px; border-left: 4px solid #ccc; background: #f9f9f9; }
+        .correct { border-left-color: #28a745; background: #f0fff0; }
+        .incorrect { border-left-color: #dc3545; background: #fff0f0; }
+        .question-header { margin-bottom: 10px; font-weight: bold; }
+        .answer-comparison { margin-top: 10px; }
+        .correct-answer { color: #28a745; }
+        .candidate-answer { color: #dc3545; }
+        .actions { text-align: center; margin: 30px 0; }
+        .btn { display: inline-block; padding: 10px 20px; margin: 0 10px; text-decoration: none; border-radius: 4px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .error-container { text-align: center; padding: 40px; color: #dc3545; }
+        .loading-container { text-align: center; padding: 40px; }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>“数战比武”考试系统 - 考试结果</h1>
+    <p>考生: <strong th:text="${examineeName}">考生姓名</strong></p>
+</div>
+
+<!-- 正常结果显示 -->
+<div th:if="${examResult != null}">
+    <div class="score-overview">
+        <div class="score-card">
+            <div>总分</div>
+            <div class="score" th:text="${examResult.totalScore}">100</div>
+        </div>
+        <div class="score-card">
+            <div>得分</div>
+            <div class="score" th:text="${examResult.obtainedScore}">85</div>
+        </div>
+        <div class="score-card">
+            <div>正确率</div>
+            <div class="score" th:text="${correctRate + '%'}">85%</div>
+        </div>
+        <div class="score-card">
+            <div>用时</div>
+            <div class="score" th:text="${examResult.timeUsed + '秒'}">1800秒</div>
+        </div>
+    </div>
+
+    <div class="questions-list">
+        <h3 style="text-align: center;">答题详情</h3>
+        <div th:each="question, iter : ${examResult.questionResults}"
+             class="question-item"
+             th:classappend="${question.isCorrect} ? 'correct' : 'incorrect'">
+
+            <div class="question-header">
+                <span>第<span th:text="${iter.index + 1}">1</span>题 · </span>
+                <span th:switch="${question.questionType}">
+                        <span th:case="1">单选题</span>
+                        <span th:case="2">多选题</span>
+                        <span th:case="3">判断题</span>
+                        <span th:case="4">填空题</span>
+                        <span th:case="5">简答题</span>
+                        <span th:case="*">未知题型</span>
+                    </span>
+                <span> · 分值: <span th:text="${question.score}">5</span> · 得分: <span
+                        th:text="${question.obtainedScore}">5</span></span>
+            </div>
+
+            <div th:text="${question.content}" style="margin: 10px 0;"></div>
+
+            <div class="answer-comparison">
+                <div class="correct-answer">正确答案: <span th:text="${question.correctAnswer}">A</span></div>
+                <div class="candidate-answer" th:if="${question.candidateAnswer}">
+                    您的答案: <span th:text="${question.candidateAnswer}">B</span>
+                </div>
+                <div class="candidate-answer" th:unless="${question.candidateAnswer}">
+                    您的答案: 未作答
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <a th:href="@{/exam/paper}" class="btn btn-secondary">返回考试列表</a>
+        <a th:href="@{/exam/logout}" class="btn btn-primary">完成并退出</a>
+    </div>
+</div>
+
+<!-- 错误处理 -->
+<div th:if="${error != null}" class="error-container">
+    <h3>⚠️ 无法显示考试结果</h3>
+    <p th:text="${error}">错误信息</p>
+    <div class="actions">
+        <a th:href="@{/exam/paper}" class="btn btn-primary">返回考试列表</a>
+    </div>
+</div>
+
+<!-- 加载状态 -->
+<div th:if="${examResult == null and error == null}" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>正在加载考试结果，请稍候...</p>
+</div>
+</body>
+</html>
